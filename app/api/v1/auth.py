@@ -1,64 +1,55 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+# auth.py
+from fastapi import APIRouter, Depends, HTTPException, Form
 from sqlalchemy.orm import Session
-from fastapi.security import OAuth2PasswordRequestForm
 from app.models.user import User
-from app.schemas.user import UserCreate, UserOut, Token
+from app.schemas.user import UserOut, Token
 from app.core.security import get_password_hash, verify_password, create_access_token
 from app.db.session import get_db
 from datetime import timedelta
 from app.core.logging import create_log
+from fastapi.responses import RedirectResponse
 
 router = APIRouter()
 
-@router.post("/signup", response_model=UserOut)
-def signup(user_in: UserCreate, db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == user_in.email).first()
+# ---- SIGNUP via HTML FORM ----
+@router.post("/signup-form")
+def signup_form(
+    email: str = Form(...),
+    full_name: str = Form(...),
+    password: str = Form(...),
+    db: Session = Depends(get_db)
+):
+    user = db.query(User).filter(User.email == email).first()
+    print("new user is: ")
+    print(user)
     if user:
-        raise HTTPException(status_code=400, detail="Email already registered")
-    
-    hashed_pw = get_password_hash(user_in.password)
+        return RedirectResponse(url="/signup?error=Email already registered", status_code=303)
+
+    hashed_pw = get_password_hash(password)
     new_user = User(
-        email=user_in.email,
+        email=email,
         hashed_password=hashed_pw,
-        full_name=user_in.full_name,
+        full_name=full_name,
         is_active=False
     )
     db.add(new_user)
     db.commit()
     db.refresh(new_user)
-
     create_log(db, new_user.id, "SIGNUP")
 
-    return new_user
+    # Redirect back to login page after signup
+    return RedirectResponse(url="/login?success=Account created, pending approval", status_code=303)
 
-# @router.post("/login", response_model=Token)
-# def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-#     user = db.query(User).filter(User.email == form_data.username).first()
-#     if not user or not verify_password(form_data.password, user.hashed_password):
-#         raise HTTPException(status_code=400, detail="Invalid credentials")
-#     if not user.is_active:
-#         raise HTTPException(status_code=403, detail="Account not approved yet")
 
-#     create_log(db, user.id, "LOGIN")
-
-#     access_token = create_access_token(
-#         data={"sub": str(user.id)},  # ensure it's a string for JWT
-#         expires_delta=timedelta(minutes=60)
-#     )
-#     return {"access_token": access_token, "token_type": "bearer"}
-
-from fastapi.responses import RedirectResponse
-from fastapi import Form
-
+# ---- LOGIN via HTML FORM (already correct) ----
 @router.post("/login-form")
 def login_form(username: str = Form(...), password: str = Form(...), db: Session = Depends(get_db)):
     user = db.query(User).filter(User.email == username).first()
     if not user or not verify_password(password, user.hashed_password):
-        return RedirectResponse(url="/login.html?error=Invalid credentials", status_code=303)
+        return RedirectResponse(url="/login?error=Invalid credentials", status_code=303)
     if not user.is_active:
-        return RedirectResponse(url="/login.html?error=Account not approved yet", status_code=303)
+        return RedirectResponse(url="/login?error=Account not approved yet", status_code=303)
 
     create_log(db, user.id, "LOGIN")
 
-    # If valid, go to home
     return RedirectResponse(url="/home.html", status_code=303)

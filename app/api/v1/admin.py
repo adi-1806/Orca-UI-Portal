@@ -12,25 +12,29 @@ from typing import List, Optional
 router = APIRouter()
 
 @router.get("/pending-users")
-def pending_users(db: Session = Depends(get_db), current_admin: User = Depends(deps.admin_required)):
+def get_pending_users(db: Session = Depends(get_db)):
     return db.query(User).filter(User.is_active == False).all()
 
-@router.post("/approve-user/{user_id}")
-def approve_user(user_id: int, db: Session = Depends(get_db), current_admin: User = Depends(deps.admin_required)):
-    user = db.query(User).filter(User.id == user_id).first()
-    if not user:
-        return {"error": "User not found"}
-    user.is_active = True
-    db.commit()
-    create_log(db, user.id, "APPROVED")
-    return {"message": f"User {user.email} approved"}
-
-@router.get("/approved-users", response_model=list[ApprovedUserOut])
-def approved_users(db: Session = Depends(get_db), current_admin: User = Depends(deps.admin_required)):
+@router.get("/approved-users")
+def get_approved_users(db: Session = Depends(get_db)):
     return db.query(User).filter(User.is_active == True).all()
 
-@router.get("/user-logs", response_model=List[UserLogOut])
-def get_user_logs(
+@router.put("/approve/{user_id}")
+def approve_user(user_id: int, db: Session = Depends(get_db)):
+    user = db.query(User).get(user_id)
+    user.is_active = True
+    db.commit()
+    return {"message": "User approved"}
+
+@router.delete("/delete/{user_id}")
+def delete_user(user_id: int, db: Session = Depends(get_db)):
+    user = db.query(User).get(user_id)
+    db.delete(user)
+    db.commit()
+    return {"message": "User deleted"}
+
+@router.get("/logs")
+def get_logs(
     user_id: Optional[int] = None,
     db: Session = Depends(get_db),
     current_admin: User = Depends(deps.admin_required)

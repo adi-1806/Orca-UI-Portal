@@ -1,4 +1,4 @@
-#!/Users/peddiadithyavardhan/Downloads/Recuritment_Project/Teetli/.venv/bin/python
+#!/Users/peddiadithyavardhan/Downloads/Projects/Recuritment_Project/Teetli/.venv/bin/python3.12
 import sys
 from isort.main import main
 if __name__ == '__main__':

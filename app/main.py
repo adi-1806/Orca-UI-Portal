@@ -5,6 +5,7 @@ from fastapi.templating import Jinja2Templates
 from app.core.settings import settings
 from app.api.v1.router import api_router
 from app.api.v1 import auth
+from app.api.v1 import admin
 
 def create_app() -> FastAPI:
     app = FastAPI(title=settings.APP_NAME)
@@ -25,9 +26,14 @@ def create_app() -> FastAPI:
     async def signup_page(request: Request):
         return templates.TemplateResponse("signup.html", {"request": request})
 
+    @app.get("/admin", response_class=HTMLResponse)
+    async def admin_page(request: Request):
+        #TODO: Add proper authentication/role check for admin
+        return templates.TemplateResponse("adminDashboard.html", {"request": request})
 
     app.include_router(api_router, prefix=settings.API_PREFIX)
     app.include_router(auth.router)
+    app.include_router(admin.router, prefix="/api/v1/auth/admin", tags=["admin"])
     return app
 
 app = create_app()
