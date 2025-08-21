@@ -52,4 +52,4 @@ def login_form(username: str = Form(...), password: str = Form(...), db: Session
 
     create_log(db, user.id, "LOGIN")
 
-    return RedirectResponse(url="/home.html", status_code=303)
+    return RedirectResponse(url="/admin", status_code=303)

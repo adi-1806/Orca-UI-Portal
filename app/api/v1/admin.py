@@ -37,7 +37,7 @@ def delete_user(user_id: int, db: Session = Depends(get_db)):
 def get_logs(
     user_id: Optional[int] = None,
     db: Session = Depends(get_db),
-    current_admin: User = Depends(deps.admin_required)
+    #current_admin: User = Depends(deps.admin_required)
 ):
     query = db.query(
         UserLog.id,
